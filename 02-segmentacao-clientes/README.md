@@ -2,6 +2,8 @@
 
 **Disciplina:** Aprendizagem Estatística de Máquina 2 · **Trabalho em grupo:** Jacqueline Ito, Luca Nascimento e Marcelo Goulart · **Stack:** R, tidyverse, K-means, PCA, Quarto
 
+**Minha contribuição:** toda a modelagem e a análise, exceto a análise descritiva inicial: padronização, as duas abordagens de clusterização (K-means → PCA e PCA → K-means), a comparação por silhueta, a interpretação dos segmentos e as recomendações de negócio.
+
 ## Problema
 
 Agrupar os cerca de 60 mil clientes de uma rede de supermercados (case Pão de Açúcar) a partir do perfil, do engajamento e do gasto por categoria. O objetivo é personalizar campanhas de marketing e criar ofertas que aumentem o ticket médio.

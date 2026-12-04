@@ -9,7 +9,7 @@ Projetos desenvolvidos durante a pós-graduação em Ciência dos Dados no Inspe
 | 01 | [Classificação de dígitos manuscritos](01-classificacao-digitos-mnist/) | Classificação de imagens | MLP, CNN, BatchNorm, *data augmentation*, *ensemble* | Python, Keras | **99,67%** de acurácia no teste |
 | 02 | [Segmentação de clientes de varejo](02-segmentacao-clientes/) | Clusterização | K-means, PCA, silhueta | R, tidyverse | 5 segmentos com ações de marketing |
 | 03 | [Previsão de consumo de energia](03-previsao-consumo-energia/) | Regressão | Linear, Ridge, LASSO, árvore, *random forest* | R, tidymodels | Comparação de modelos por RMSE |
-| 04 | [Previsão de encerramento de empresas](04-projeto-integrador-bisnode/) | Classificação binária | Elastic-Net, kNN, validação cruzada | Python, R | Pipeline completo, do tratamento à modelagem |
+| 04 | [Previsão de encerramento de empresas](04-projeto-integrador-bisnode/) | Classificação binária desbalanceada | Random Forest, XGBoost, Elastic-Net, logística, kNN | Python, R | Random Forest com **82% de sensibilidade** (AUC 0,856) |
 
 ## Competências demonstradas
 
@@ -20,7 +20,7 @@ Projetos desenvolvidos durante a pós-graduação em Ciência dos Dados no Inspe
 
 ## Trabalhos em grupo
 
-Os projetos 02 e 04 foram feitos em grupo. Os coautores aparecem no README de cada projeto.
+Os projetos 02 e 04 foram feitos em grupo. O README de cada um lista os coautores e descreve a minha contribuição.
 
 ## Dados
 
