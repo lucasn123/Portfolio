@@ -5,7 +5,7 @@ __pycache__/
 venv/
 .ipynb_checkpoints/
 
-# Dados (versionar só amostras pequenas, se necessário)
+# Dados brutos grandes
 data/raw/
 *.parquet
 *.h5
@@ -25,7 +25,6 @@ Thumbs.db
 desktop.ini
 
 # Dados e artefatos locais (ver README de cada projeto)
-dados/
 artefatos/
 *.keras
 *.npy

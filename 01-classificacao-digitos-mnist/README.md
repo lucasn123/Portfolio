@@ -40,4 +40,4 @@ Trocar a rede densa por uma convolucional foi o maior ganho: o erro caiu de cerc
 
 ## Como reproduzir
 
-O MNIST é baixado automaticamente pelo Keras. A base de avaliação (`base_avaliacao.csv`) foi fornecida pelo curso e não está no repositório. Sem a pasta `artefatos/` com os modelos treinados (cerca de 40 MB, também fora do repositório), o relatório refaz todo o treinamento ao ser renderizado: cerca de 45 minutos em GPU.
+O MNIST é baixado automaticamente pelo Keras. A base de avaliação do curso está em [`base_avaliacao.csv.gz`](base_avaliacao.csv.gz), que o relatório lê diretamente. Sem a pasta `artefatos/` com os modelos treinados (cerca de 40 MB, também fora do repositório), o relatório refaz todo o treinamento ao ser renderizado: cerca de 45 minutos em GPU.

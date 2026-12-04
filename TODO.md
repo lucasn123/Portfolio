@@ -5,7 +5,7 @@
 - [x] Copiar os arquivos (só cópias; os originais continuam intactos)
 - [x] Trocar caminhos locais por caminhos relativos e retirar metadados pessoais do Colab
 - [x] Escrever um README para cada projeto e o README principal
-- [x] Deixar fora as bases do curso, os enunciados, os modelos `.keras` e o checkpoint de Big Data (que tem senhas)
+- [x] Incluir as bases de dados (a do Bisnode compactada em .gz); deixar fora os enunciados, os modelos `.keras` e o checkpoint de Big Data (que tem senhas)
 
 ## A fazer
 - [x] **Projeto 04:** trocar pela "Versão Corrigida" completa do Drive (5 modelos, comparação e conclusão), com notebook, HTMLs e apresentação

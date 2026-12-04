@@ -21,4 +21,4 @@ Prever o consumo de energia (kWh) de imóveis a partir das características do i
 
 ## Dados
 
-A base `Consumo_Energia_Dados.txt` foi fornecida pelo curso e não está no repositório. Para rodar, coloque o arquivo em `dados/`.
+[`dados/Consumo_Energia_Dados.txt`](dados/Consumo_Energia_Dados.txt): base didática fornecida pelo curso, separada por tabulação, com uma linha por imóvel e o consumo em kWh.

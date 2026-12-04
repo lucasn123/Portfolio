@@ -38,4 +38,4 @@ Agrupar os cerca de 60 mil clientes de uma rede de supermercados (case Pão de A
 
 ## Dados
 
-A base `clientes_pda.csv` foi fornecida pelo curso e não está no repositório. Para rodar, coloque o arquivo em `dados/`.
+[`dados/clientes_pda.csv`](dados/clientes_pda.csv): base didática fornecida pelo curso, com 60 mil clientes e 11 variáveis (idade, renda, score, engajamento e gasto em 6 meses por categoria). Não tem identificação pessoal.

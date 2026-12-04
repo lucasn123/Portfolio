@@ -39,4 +39,12 @@ Prever se uma empresa **deixará de operar em até 2 anos** usando o painel de e
 
 ## Dados
 
-O painel Bisnode é público, do livro *Data Analysis for Business, Economics, and Policy* (Békés & Kézdi). Os arquivos (`cs_bisnode_panel.csv`, cerca de 100 MB, e a base tratada `bisnode_R.csv`) não estão no repositório. Para rodar, coloque-os em `dados/`.
+O painel Bisnode é público, do livro *Data Analysis for Business, Economics, and Policy* (Békés & Kézdi).
+
+| Arquivo | Conteúdo |
+|---|---|
+| [`dados/cs_bisnode_panel.csv.gz`](dados/cs_bisnode_panel.csv.gz) | Base original, compactada porque o CSV tem 102 MB e passa do limite do GitHub. O pandas lê o `.gz` diretamente: `pd.read_csv("dados/cs_bisnode_panel.csv.gz")` |
+| [`dados/bisnode_variable_names.xls`](dados/bisnode_variable_names.xls) | Dicionário de variáveis |
+| [`dados/bisnode_R.csv`](dados/bisnode_R.csv) | Base tratada pelo notebook Python, usada na modelagem em R |
+
+O notebook foi escrito para o Google Colab e lê a base do Google Drive. Para rodar localmente, troque o caminho no `read_csv` por `dados/cs_bisnode_panel.csv.gz`.

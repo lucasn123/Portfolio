@@ -24,4 +24,4 @@ Os projetos 02 e 04 foram feitos em grupo. O README de cada um lista os coautore
 
 ## Dados
 
-As bases não estão no repositório: algumas são do curso e outras são grandes. Cada projeto indica a fonte e onde colocar os arquivos (pasta `dados/`) para reproduzir.
+As bases usadas estão incluídas em cada projeto (pasta `dados/`). São bases públicas ou didáticas, sem dados pessoais. A única exceção são os modelos treinados do projeto 01, que o relatório consegue regenerar.
