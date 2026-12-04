@@ -17,6 +17,8 @@ Projetos de ciência de dados e machine learning da graduação e da pós-gradua
 |---|---|---|---|
 | [Detecção de fraudes em transações](graduacao-insper-2017/01-deteccao-fraudes-naive-bayes/) | Classificação binária desbalanceada | Naive Bayes Gaussiano e Multinomial | 86% das fraudes detectadas |
 | [Classificador de relevância de tweets](graduacao-insper-2017/02-classificador-tweets-naive-bayes/) | Classificação de texto (NLP) | Naive Bayes implementado do zero, API do Twitter | 76% de acurácia e 89% de precisão |
+| [Acesso à internet e TVs finas por região (PNAD)](graduacao-insper-2017/03-acesso-internet-tv-pnad/) | Análise exploratória | pandas, tabelas cruzadas, visualização | Comparação regional com microdados do IBGE |
+| [Probabilidade aplicada a abalos sísmicos](graduacao-insper-2017/04-probabilidade-terremotos-usgs/) | Probabilidade e estatística | Ajuste de distribuição (SciPy), probabilidade condicional | Abalo nuclear tipo MB: Norte mais provável |
 
 Os projetos de 2017 trazem uma seção **"O que eu faria diferente hoje"**, com uma revisão crítica feita depois da pós.
 
@@ -25,6 +27,7 @@ Os projetos de 2017 trazem uma seção **"O que eu faria diferente hoje"**, com 
 - **Modelagem supervisionada:** regressão, classificação, regularização (Ridge, LASSO, Elastic-Net), árvores, *bagging* e *boosting*, Naive Bayes
 - **Deep learning:** redes densas e convolucionais, regularização, *ensembles* (TensorFlow/Keras)
 - **Não supervisionado:** K-means, PCA, avaliação de clusters
+- **Estatística e análise exploratória:** probabilidade condicional, Teorema de Bayes, ajuste de distribuições, microdados de pesquisas do IBGE
 - **NLP:** coleta via API, limpeza de texto, classificação de texto
 - **Avaliação:** validação cruzada, treino/validação/teste sem vazamento de dados, métricas para classes desbalanceadas, otimização do ponto de corte
 - **Ferramentas:** Python (pandas, scikit-learn, Keras), R (tidyverse, tidymodels), Quarto, Jupyter, Git
