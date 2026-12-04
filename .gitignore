@@ -23,3 +23,9 @@ credentials*.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Dados e artefatos locais (ver README de cada projeto)
+dados/
+artefatos/
+*.keras
+*.npy

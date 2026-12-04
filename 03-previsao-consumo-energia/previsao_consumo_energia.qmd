@@ -1,0 +1,361 @@
+---
+title: "Atividade Prática 1"
+---
+Nesta primeira seção iremos fazer o carregamento das bibliotecas a serem utilizadas neste projeto
+```{r}
+library(tidyverse)
+library(tidymodels)
+library(vip)
+library(skimr)
+library(doParallel)
+```
+
+Vamos agora fazer o pré-processamento dos dados
+
+
+```{r}
+dados <- read_tsv("dados/Consumo_Energia_Dados.txt")
+
+head(dados)
+```
+
+## Análise exploratória
+
+Visão geral das variáveis: tipos, valores faltantes e distribuições
+
+```{r}
+skim(dados)
+```
+
+Quantidade e proporção de valores faltantes por variável
+
+```{r}
+faltantes <- dados %>%
+  summarise(across(everything(), ~ sum(is.na(.x)))) %>%
+  pivot_longer(everything(), names_to = "variavel", values_to = "n_faltantes") %>%
+  mutate(prop_faltantes = n_faltantes / nrow(dados)) %>%
+  arrange(desc(n_faltantes))
+
+faltantes
+
+faltantes %>%
+  filter(n_faltantes > 0) %>%
+  ggplot(aes(x = reorder(variavel, prop_faltantes), y = prop_faltantes)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent) +
+  labs(x = NULL, y = "% de valores faltantes")
+```
+
+Os faltantes estão relacionados ao consumo? Se o consumo médio for parecido com e sem NA, a ausência não carrega informação.
+
+```{r}
+dados %>%
+  group_by(cor_fachada) %>%
+  summarise(n = n(), consumo_medio = mean(consumo_kwh))
+
+dados %>%
+  group_by(faixa_renda) %>%
+  summarise(n = n(), consumo_medio = mean(consumo_kwh))
+```
+
+Distribuição da variável resposta
+
+```{r}
+dados %>%
+  ggplot(aes(x = consumo_kwh)) +
+  geom_histogram(bins = 40) +
+  labs(x = "Consumo mensal (kWh)", y = "Frequência")
+```
+
+Decisões de pré-processamento:
+
+- `id_imovel`: é apenas um identificador, será removido.
+- `cor_fachada`: 72% de faltantes e o consumo médio praticamente não muda entre as cores, será removida.
+- `faixa_renda`: 4% de faltantes, mas tem forte relação com o consumo (A ≈ 313 kWh, E ≈ 195 kWh); faltantes imputados pela moda.
+- `idade_imovel`: 5% de faltantes, imputados pela mediana (distribuição assimétrica).
+- Variáveis categóricas (incluindo sim/nao) convertidas em dummies 0/1.
+- Variáveis numéricas normalizadas, necessário para ridge e LASSO.
+
+## Divisão dos dados
+
+A base é dividida em três conjuntos, cada um com uma função:
+
+- **Treinamento** (80% dos 90%, ≈ 72% da base): ajuste dos modelos e escolha dos hiperparâmetros por validação cruzada.
+- **Validação** (20% dos 90%, ≈ 18% da base): comparação dos modelos já ajustados e escolha do melhor.
+- **Teste** (10% da base): avaliação final, usado uma única vez.
+
+```{r}
+set.seed(123)
+
+split1 <- initial_split(dados, prop = 0.9) # separa treinamento+validação (90%) e teste (10%)
+split1
+
+split2 <- initial_split(training(split1), 0.8) # separa treinamento (80%) e validação (20%)
+split2
+
+treinamento <- training(split2) # treinamento
+validacao <- testing(split2) # validacao
+teste <- testing(split1) # teste
+```
+
+## Receita de pré-processamento
+
+A receita é estimada apenas no treinamento (moda, mediana, média e desvio-padrão) e depois aplicada à validação e ao teste.
+
+```{r}
+receita <- recipe(consumo_kwh ~ ., data = treinamento) %>%
+  step_rm(id_imovel, cor_fachada) %>% # remove ID e variável com 72% de faltantes
+  step_impute_mode(faixa_renda) %>% # imputa faltantes pela moda
+  step_impute_median(idade_imovel) %>% # imputa faltantes pela mediana
+  step_normalize(all_numeric_predictors()) %>% # normaliza numéricas (média 0, dp 1) antes das dummies
+  step_dummy(all_nominal_predictors()) %>% # categóricas viram dummies 0/1
+  step_zv(all_predictors()) # remove variáveis com variância zero
+
+receita_prep <- prep(receita)
+
+treinamento_proc <- bake(receita_prep, new_data = NULL) # aplica a receita no treinamento
+validacao_proc <- bake(receita_prep, new_data = validacao) # aplica a receita na validação
+teste_proc <- bake(receita_prep, new_data = teste) # aplica a receita no teste
+
+glimpse(treinamento_proc)
+```
+
+Conferindo que não restaram valores faltantes
+
+```{r}
+sum(is.na(treinamento_proc))
+sum(is.na(validacao_proc))
+sum(is.na(teste_proc))
+```
+
+## Modelagem
+
+Etapas:
+
+1. **Validação cruzada** (5 lotes dentro do treinamento): escolha dos hiperparâmetros de ridge, LASSO, árvore e floresta.
+2. **Validação**: cada modelo, já com os melhores hiperparâmetros, é ajustado no treinamento e avaliado na validação para escolher o melhor modelo.
+3. **Teste**: os modelos são reajustados em treinamento + validação e avaliados no teste.
+
+```{r}
+set.seed(123)
+cv_split <- vfold_cv(treinamento, v = 5) # lotes da validação cruzada
+
+metricas <- metric_set(rmse, mae, rsq) # métricas de avaliação para regressão
+```
+
+Especificação dos modelos. Os argumentos com `tune()` serão escolhidos por validação cruzada.
+
+```{r}
+lm_spec <- linear_reg() %>% # regressão linear
+  set_engine("lm")
+
+ridge_spec <- linear_reg(penalty = tune(), mixture = 0) %>% # mixture = 0: ridge
+  set_engine("glmnet")
+
+lasso_spec <- linear_reg(penalty = tune(), mixture = 1) %>% # mixture = 1: LASSO
+  set_engine("glmnet")
+
+arvore_spec <- decision_tree(cost_complexity = tune(), # poda da árvore
+                             tree_depth = tune(), # profundidade máxima
+                             min_n = tune()) %>% # mínimo de observações por nó
+  set_engine("rpart") %>%
+  set_mode("regression")
+
+rf_spec <- rand_forest(mtry = tune(), # nº de variáveis sorteadas em cada divisão
+                       trees = 500, # nº de árvores
+                       min_n = tune()) %>%
+  set_engine("ranger", importance = "permutation") %>%
+  set_mode("regression")
+```
+
+Cada modelo é combinado com a receita em um `workflow`, garantindo que o pré-processamento seja estimado apenas nos dados de ajuste de cada etapa.
+
+```{r}
+wf_lm <- workflow() %>% add_recipe(receita) %>% add_model(lm_spec)
+wf_ridge <- workflow() %>% add_recipe(receita) %>% add_model(ridge_spec)
+wf_lasso <- workflow() %>% add_recipe(receita) %>% add_model(lasso_spec)
+wf_arvore <- workflow() %>% add_recipe(receita) %>% add_model(arvore_spec)
+wf_rf <- workflow() %>% add_recipe(receita) %>% add_model(rf_spec)
+```
+
+### 1. Validação cruzada: escolha dos hiperparâmetros
+
+#### Regressão linear
+
+Não tem hiperparâmetros; a validação cruzada estima o erro para comparar com os demais.
+
+```{r}
+lm_cv <- fit_resamples(wf_lm, resamples = cv_split, metrics = metricas)
+
+collect_metrics(lm_cv)
+```
+
+#### Regressão ridge e LASSO
+
+Testamos 50 valores de penalidade (λ) entre 10⁻³ e 10^1,5 (≈ 31,6). Penalidades maiores zeram todos os coeficientes do LASSO.
+
+```{r}
+grid_penalidade <- grid_regular(penalty(range = c(-3, 1.5)), levels = 50)
+
+ridge_tune <- tune_grid(wf_ridge, resamples = cv_split,
+                        grid = grid_penalidade, metrics = metricas)
+
+lasso_tune <- tune_grid(wf_lasso, resamples = cv_split,
+                        grid = grid_penalidade, metrics = metricas)
+
+autoplot(ridge_tune) + labs(title = "Ridge")
+autoplot(lasso_tune) + labs(title = "LASSO")
+
+show_best(ridge_tune, metric = "rmse", n = 3)
+show_best(lasso_tune, metric = "rmse", n = 3)
+```
+
+#### Árvore de decisão
+
+```{r}
+grid_arvore <- grid_regular(cost_complexity(),
+                            tree_depth(range = c(2, 15)),
+                            min_n(range = c(5, 40)),
+                            levels = 4)
+
+set.seed(123)
+arvore_tune <- tune_grid(wf_arvore, resamples = cv_split,
+                         grid = grid_arvore, metrics = metricas)
+
+autoplot(arvore_tune)
+
+show_best(arvore_tune, metric = "rmse", n = 3)
+```
+
+#### Floresta aleatória
+
+```{r}
+grid_rf <- grid_regular(mtry(range = c(2, 15)),
+                        min_n(range = c(2, 30)),
+                        levels = 5)
+
+set.seed(123)
+rf_tune <- tune_grid(wf_rf, resamples = cv_split,
+                     grid = grid_rf, metrics = metricas)
+
+autoplot(rf_tune)
+
+show_best(rf_tune, metric = "rmse", n = 3)
+```
+
+Cada workflow é finalizado com os hiperparâmetros de menor RMSE na validação cruzada.
+
+```{r}
+wf_finais <- list(
+  "Regressão linear" = wf_lm,
+  "Ridge" = finalize_workflow(wf_ridge, select_best(ridge_tune, metric = "rmse")),
+  "LASSO" = finalize_workflow(wf_lasso, select_best(lasso_tune, metric = "rmse")),
+  "Árvore de decisão" = finalize_workflow(wf_arvore, select_best(arvore_tune, metric = "rmse")),
+  "Floresta aleatória" = finalize_workflow(wf_rf, select_best(rf_tune, metric = "rmse"))
+)
+```
+
+### 2. Validação: comparação dos modelos
+
+Cada modelo é ajustado no treinamento e avaliado na validação. O `last_fit` com o `split2` faz exatamente isso (ajusta em `training(split2)` e avalia em `testing(split2)`).
+
+```{r}
+set.seed(123)
+ajustes_validacao <- map(wf_finais, ~ last_fit(.x, split2, metrics = metricas))
+
+metricas_validacao <- imap_dfr(ajustes_validacao, ~ collect_metrics(.x) %>% mutate(modelo = .y)) %>%
+  select(modelo, .metric, .estimate) %>%
+  pivot_wider(names_from = .metric, values_from = .estimate) %>%
+  arrange(rmse)
+
+metricas_validacao
+```
+
+### 3. Teste: avaliação final
+
+Como na aula, os modelos são reajustados em treinamento + validação (`training(split1)`) e avaliados no teste; o `last_fit` com o `split1` faz exatamente isso.
+
+```{r}
+set.seed(123)
+ajustes_finais <- map(wf_finais, ~ last_fit(.x, split1, metrics = metricas))
+
+metricas_teste <- imap_dfr(ajustes_finais, ~ collect_metrics(.x) %>% mutate(modelo = .y)) %>%
+  select(modelo, .metric, .estimate) %>%
+  pivot_wider(names_from = .metric, values_from = .estimate) %>%
+  arrange(rmse)
+
+metricas_teste
+```
+
+## Avaliação e comparação
+
+Comparando o RMSE no treinamento, na validação cruzada, na validação e no teste para identificar overfitting: um modelo com erro de treino muito menor que nos demais conjuntos está decorando os dados de treino.
+
+```{r}
+rmse_cv <- bind_rows(
+  collect_metrics(lm_cv) %>% mutate(modelo = "Regressão linear"),
+  show_best(ridge_tune, metric = "rmse", n = 1) %>% mutate(modelo = "Ridge"),
+  show_best(lasso_tune, metric = "rmse", n = 1) %>% mutate(modelo = "LASSO"),
+  show_best(arvore_tune, metric = "rmse", n = 1) %>% mutate(modelo = "Árvore de decisão"),
+  show_best(rf_tune, metric = "rmse", n = 1) %>% mutate(modelo = "Floresta aleatória")
+) %>%
+  filter(.metric == "rmse") %>%
+  select(modelo, rmse_cv = mean, std_err_cv = std_err)
+
+rmse_treino <- imap_dfr(ajustes_validacao, ~ extract_workflow(.x) %>% # modelo ajustado no treinamento
+  augment(new_data = treinamento) %>% # prevê o próprio treinamento
+  rmse(truth = consumo_kwh, estimate = .pred) %>%
+  mutate(modelo = .y)) %>%
+  select(modelo, rmse_treino = .estimate)
+
+comparacao <- rmse_treino %>%
+  left_join(rmse_cv, by = "modelo") %>%
+  left_join(metricas_validacao %>% select(modelo, rmse_validacao = rmse), by = "modelo") %>%
+  left_join(metricas_teste %>% select(modelo, rmse_teste = rmse), by = "modelo") %>%
+  arrange(rmse_validacao)
+
+comparacao
+
+comparacao %>%
+  select(-std_err_cv) %>%
+  pivot_longer(-modelo, names_to = "conjunto", values_to = "rmse") %>%
+  mutate(conjunto = factor(conjunto,
+                           levels = c("rmse_treino", "rmse_cv", "rmse_validacao", "rmse_teste"),
+                           labels = c("Treinamento", "Validação cruzada", "Validação", "Teste"))) %>%
+  ggplot(aes(x = reorder(modelo, rmse), y = rmse, fill = conjunto)) +
+  geom_col(position = "dodge") +
+  coord_flip() +
+  labs(x = NULL, y = "RMSE (kWh)", fill = NULL)
+```
+
+Valores observados x preditos no conjunto de teste
+
+```{r}
+imap_dfr(ajustes_finais, ~ collect_predictions(.x) %>% mutate(modelo = .y)) %>%
+  ggplot(aes(x = consumo_kwh, y = .pred)) +
+  geom_point(alpha = 0.4) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", col = "red") +
+  facet_wrap(~ modelo) +
+  labs(x = "Observado (kWh)", y = "Predito (kWh)")
+```
+
+Importância das variáveis na floresta aleatória e coeficientes do LASSO. Valores negativos diminuem o consumo, enquanto positivos aumentam o consumo.
+
+```{r}
+ajustes_finais[["Floresta aleatória"]] %>%
+  extract_fit_parsnip() %>%
+  vip(num_features = 15)
+
+ajustes_finais[["LASSO"]] %>%
+  extract_fit_parsnip() %>%
+  tidy() %>%
+  filter(term != "(Intercept)") %>%
+  arrange(desc(abs(estimate)))
+```
+
+- Os modelos lineares foram os melhores. Os três ficaram praticamente empatados: regressão linear com RMSE de 36,5 na validação, LASSO com 36,6 e ridge com 37,6. Isso indica que a relação entre as variáveis e o consumo é aproximadamente linear.
+- A regularização quase não ajudou. O ridge escolheu a menor penalidade do grid e o LASSO uma penalidade pequena. Com 21 preditores e 1363 observações, a regressão linear sem penalidade não sofre overfitting: o erro no treino (39,7) é quase igual ao da validação cruzada (40,4).
+- A floresta aleatória mostra overfitting claro. O erro no treino (20,1) é menos da metade do erro na validação cruzada (50,4) e no teste (45,3).
+- A árvore de decisão foi o pior modelo em todos os conjuntos. Uma árvore sozinha aproxima relações lineares em "degraus", e isso custa precisão.
+- O teste tem só 190 casas. As diferenças pequenas entre os modelos lineares (39,0 a 39,4) não são significativas.

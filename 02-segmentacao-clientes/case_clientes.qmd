@@ -1,0 +1,466 @@
+---
+title: "Atividade prática 2"
+subtitle: "Case: Segmentação Estratégica de Clientes"
+author: "Marcelo Goulart, Luca Nascimento, Jacqueline Ito"
+lang: pt
+format:
+  html:
+    toc: true
+    embed-resources: true
+    code-fold: true
+execute:
+  message: false
+  warning: false
+editor: visual
+---
+
+O objetivo deste case é analisar a base de dados da rede de supermercados Pão de Açúcar e criar agrupamentos de clientes que permitam personalizar campanhas de marketing e desenvolver ofertas específicas para aumentar o ticket médio.
+
+# Configuração inicial
+
+## Pacotes
+
+```{r}
+
+#install.packages("nloptr")
+#install.packages(c("lme4", "pbkrtest", "car", "rstatix", "FactoMineR", "ggpubr", "factoextra"))
+library(tidyverse)
+library(ggcorrplot)
+library(factoextra)
+library(cluster)
+library(skimr)
+
+```
+
+## Semente para reprodutibilidade
+
+```{r}
+
+set.seed(123)
+
+```
+
+## Leitura de dados
+
+```{r}
+arquivo <- if (file.exists("clientes_pda.csv")) {
+  "clientes_pda.csv"                       # Render (pasta do .qmd)
+} else {
+  "dados/clientes_pda.csv"
+}
+
+clientes <- read_csv(arquivo)
+
+
+```
+
+# Parte 1: Análise descritiva dos dados
+
+## Primeiras linhas da base de dados
+
+```{r}
+
+clientes |>
+  slice_head(n = 10)
+
+skim(clientes)
+
+```
+
+A base apresenta 60000 observações (clientes) e a base não possui dados faltantes que devam ser preenchidos/removidos.
+
+## Medidas resumo
+
+```{r}
+
+summary(clientes)
+
+```
+
+aqui vemos algumas informações interessantes a serem anotadas:
+
+- Idade: vai de 36 a 53 anos, com mediana de 43. É uma faixa estreita, só adultos de meia-idade.
+- Renda: vai de R\$ 830 a R\$ 9.400, com mediana de R\$ 3.640.
+- Score Serasa: vai de 407 a 901, com mediana de 610.
+- Gasto total em 6 meses: a média (R\$ 712) é quase o dobro da mediana (R\$ 371), o que indica forte assimetria à direita.
+- Muitos zeros: 47% dos clientes não compraram cerveja, 43% não compraram vinho, 38% não compraram queijo e 8% não gastaram nada em 6 meses.
+- gasto_cerveja_6m: a média é R\$ 106, mas o máximo chega a R\$ 3.958, então há outliers extremos.
+
+## Definição de variáveis para a segmentação
+
+Utilizaremos todas as variáveis da base de dados pois cobrem todos os perfis de cliente e os interesses de compra de cada um.
+
+## Histogramas e boxplots
+
+```{r}
+
+clientes |>
+  pivot_longer(everything()) |>
+  ggplot(aes(value)) +
+  geom_histogram(bins = 40) +
+  facet_wrap(~ name, scales = "free_x")
+
+clientes |>
+  pivot_longer(everything()) |>
+  ggplot(aes(y = value)) +
+  geom_boxplot() +
+  facet_wrap(~ name, scales = "free_y")
+
+```
+
+- Os gastos se concentram perto de zero e têm cauda longa, com muitos outliers nos boxplots.
+- interesse se acumula em 0 e em 1.
+- dias_ult_compra tem um grupo de clientes por volta de 180 dias, provavelmente inativos.
+- Outliers serão mantidos, pois eles representam clientes reais de alto valor, que interessam ao negócio.
+
+## Correlações
+
+```{r}
+
+clientes |>
+  cor() |>
+  ggcorrplot(type = "lower", lab = TRUE, lab_size = 4, tl.cex = 9,
+             colors = c("#FC4E07", "#fdfdfd", "#00AFBB")) +
+  scale_y_discrete(limits = rev) +
+  theme(axis.text.x = element_text(angle = 0, hjust = 0.5))
+
+```
+
+Pares de variáveis mais com correlação mais fortes:
+
+| Par                         | r                         |
+|-----------------------------|---------------------------|
+| interesse × dias_ult_compra | −0,97 (quase redundantes) |
+| FLV × gasto total           | 0,92                      |
+| mercearia × gasto total     | 0,86                      |
+| renda × score Serasa        | 0,85                      |
+| mercearia × FLV             | 0,80                      |
+| idade × gasto total         | 0,73                      |
+| vinho × renda               | 0,70                      |
+
+O fato de existirem tantas variáveis correlacionadas já é um indicativo de que usar o PCA faria sentido no caso desta base.
+
+## Padronização da base de dados
+
+```{r}
+
+X <- scale(clientes)  # padronização (z-score) de todas as variáveis
+
+X |>
+  as_tibble() |>
+  pivot_longer(everything()) |>
+  ggplot(aes(value)) +
+  geom_histogram(bins = 40) +
+  facet_wrap(~ name, scales = "free_x")
+
+X |>
+  as_tibble() |>
+  pivot_longer(everything()) |>
+  ggplot(aes(y = value)) +
+  geom_boxplot() +
+  facet_wrap(~ name, scales = "free_y")
+
+
+```
+
+A padronização (z-scale) foi feita pois a escala das variáveis era muito diferente, como por exemplo, "renda" tendo escala na casa dos milhares enquanto "interesse" varia de 0 a 1. Caso não fosse feita a padronização, essas variáveis com escalas maiores dominariam a distância do k-means.
+
+# Funções auxiliares
+
+Cotovelo (inércia) + silhueta para k = 2..10. A silhueta usa uma amostra de 5.000 clientes, pois a matriz de distâncias completa (60.000 x 60.000) é inviável.
+
+```{r}
+
+pal <- c("#00AFBB", "#FC4E07", "#E7B800", "#52854C", "#4E84C4",
+         "#C3D7A4", "#D16103", "#293352", "#999999", "#F4A582")
+
+varre_k <- function(Z, ks = 2:10, n_sil = 5000) {
+  Z <- as.matrix(Z)
+  idx <- sample(nrow(Z), n_sil)
+  dm <- dist(Z[idx, ])
+  map_dfr(ks, function(k) {
+    km <- kmeans(Z, centers = k, nstart = 10, iter.max = 100)
+    s <- silhouette(km$cluster[idx], dm)
+    tibble(k = k, inercia = km$tot.withinss, silhueta = mean(s[, 3]))
+  })
+}
+
+plot_varre <- function(s, titulo) {
+  s %>%
+    pivot_longer(-k, names_to = "metrica", values_to = "valor") %>%
+    mutate(metrica = recode(metrica, inercia = "Cotovelo (inércia)",
+                            silhueta = "Silhueta média")) %>%
+    ggplot(aes(k, valor)) +
+    geom_line(color = pal[1]) + geom_point(color = pal[1], size = 2) +
+    facet_wrap(~ metrica, scales = "free_y") +
+    scale_x_continuous(breaks = unique(s$k)) +
+    labs(title = titulo, y = NULL)
+}
+
+```
+
+Renomeia os clusters em ordem crescente de gasto total médio:
+
+```{r}
+
+ordena <- function(cl) {
+  m <- tapply(clientes$vlr_tran_total_6m, cl, mean)
+  match(cl, order(m))
+}
+
+```
+
+Média das variáveis originais por cluster:
+
+```{r}
+
+perfil <- function(cl) {
+  clientes %>%
+    mutate(cluster = factor(cl, labels = paste("Cluster", sort(unique(cl))))) %>%
+    group_by(cluster) %>%
+    summarise(across(everything(), mean), n = n(), .groups = "drop") %>%
+    mutate(pct_clientes = 100 * n / sum(n)) %>%
+    select(cluster, pct_clientes, everything(), -n)
+}
+
+```
+
+Dispersão de PC1 x PC2 colorida por cluster:
+
+```{r}
+
+scatter_pc <- function(Z, cl, titulo, pca) {
+  ve <- pca$sdev^2 / sum(pca$sdev^2)
+  tibble(PC1 = Z[, 1], PC2 = Z[, 2],
+         cluster = factor(cl, labels = paste("Cluster", sort(unique(cl))))) %>%
+    ggplot(aes(PC1, PC2, color = cluster)) +
+    geom_point(size = .6, alpha = .35) +
+    scale_color_manual(values = pal) +
+    guides(color = guide_legend(override.aes = list(size = 3, alpha = 1))) +
+    labs(title = titulo,
+         x = sprintf("PC1 (%.1f%%)", 100 * ve[1]),
+         y = sprintf("PC2 (%.1f%%)", 100 * ve[2]))
+}
+
+```
+
+# Parte 2: K-means → PCA
+
+## Escolha do número de clusters
+
+```{r}
+
+num_k <-  varre_k(X)
+
+num_k
+
+plot_varre(num_k, "K-means nos dados padronizados")
+
+```
+
+Observando as curvas, vemos que a silhueta chega ao máximo (0,513) em k = 5. O cotovelo também começa a se achatar em k = 5. portanto, esse será o número de clusters a serem criados. o valor de silhueta em k = 6 é próximo do valor máximo, mas decidimos utilizar somente 5 clusters para melhor visualização e entendimento.
+
+## K-means e perfis dos clusters
+
+```{r}
+
+k_means_X <- kmeans(X, centers = 5, nstart = 15, iter.max = 100)
+
+clusters_X <- ordena(k_means_X$cluster)
+
+perfil(clusters_X)
+
+```
+
+Ao analisar os perfis gerados, podemos nomear os clusters da seguinte maneira:
+
+- Cluster 1: Clientes inativos/ em churn;
+
+- Cluster 2: Consumidores de cerveja;
+
+- Cluster 3: Consumidores de cesta equilibrada;
+
+- Cluster 4: Consumidores de vinho ávidos;
+
+- Cluster 5: Negócios relacionados a alimentos e heavy users.
+
+## Visualização com PCA
+
+Para finalizar a parte 2, foi feito o PCA para visualização:
+
+```{r}
+
+pca <- prcomp(X)
+
+scatter_pc(pca$x, clusters_X, 'K-means (11 variáveis) projetado em PC1 x PC2', pca)
+
+fviz_pca_var(pca, repel = TRUE)
+
+```
+
+Existe uma separação notável entre grande parte dos clusters, com exceção dos clusters 3 e 4 que tem um certo grau de sobreposição entre si. Porém ainda é possível ver que existem observações próximas do cluster 3 que pertencem ao cluster 2, e o mesmo ocorre com observações do cluster 3 perto do cluster 5.
+
+É possível notar ao olhar o gráfico da variância que:
+
+- PC1 (47,5%): eixo de engajamento e valor. Gasto, interesse, FLV e mercearia ficam do lado positivo; dias_ult_compra fica do lado negativo.
+- PC2 (22,7%): opõe o perfil "sofisticado" (renda, score e vinho, no lado negativo) ao "consumo do dia a dia" (mercearia, FLV e cerveja, no lado positivo).
+
+# Parte 3: PCA → K-means
+
+## Número de componentes
+
+Vamos primeiro descobrir quantas componentes serão necessárias:
+
+```{r}
+
+var_explicada <- pca$sdev^2 / sum(pca$sdev^2)
+
+round(cumsum(var_explicada), 3)
+
+fviz_eig(pca, addlabels = TRUE)
+
+num_comp <- which(cumsum(var_explicada) >= 0.80)[1]
+
+num_comp
+
+```
+
+O resultado é num_comp = 4, com variância acumulada de 47,5%, 70,2%, 79,1% e 86,2%. Note que 3 componentes ficariam por pouco abaixo dos 80%.
+
+Transformando os dados com base no número de componentes encontrados acima:
+
+```{r}
+
+X_pca_2_comp <- pca$x[, 1:2] #duas primeiras componentes
+
+X_pca_all_comp <- pca$x[, 1:num_comp] #componentes que explicam ≥ 80% da variância
+
+```
+
+## K-means com PC1 e PC2
+
+Vamos agora rodar o K-means só com PC1 e PC2 para termos uma análise completa.
+
+```{r}
+
+num_k_pc2 <- varre_k(X_pca_2_comp[, 1:2])
+
+num_k_pc2
+
+plot_varre(num_k_pc2, "K-means em PC1 e PC2")
+
+```
+
+Podemos observar que ao utilizar as duas primeiras componentes, a silhueta chega ao máximo em k = 4 tendo um valor de 0,72, bem acima dos 0,51 da Parte 2!!
+
+Fazendo o K-means para as duas primeiras componentes:
+
+```{r}
+
+k_means_pc2 <- kmeans(X_pca_2_comp, centers = 4, nstart = 15, iter.max = 100)
+
+clusters_pc2 <- ordena(k_means_pc2$cluster)
+
+perfil(clusters_pc2)
+
+scatter_pc(pca$x, clusters_pc2, "K-means em 2 componentes (PC1 e PC2)", pca)
+
+```
+
+- Os clusters 1, 2 e 4 são os mesmos inativos, consumidores de cerveja e heavy users da Parte 2;
+
+- O cluster 3 juntou os dois grupos de alta renda da Parte 2: a cesta equilibrada com queijo e o premium do vinho. A diferença entre vinho e queijo está na PC3, e essa componente foi descartada;
+
+- A silhueta mais alta vem da separação mais fácil em duas dimensões, mas se perde um segmento que importa para o marketing: não dá mais para separar quem compra vinho de quem compra queijo.
+
+## K-means com as componentes que somam 80% da variância
+
+Para finalizar esta Parte, vamos rodar agora o K-means com as componentes que somam 80% da variância:
+
+```{r}
+
+num_k_pca_all <- varre_k(X_pca_all_comp)
+
+num_k_pca_all 
+
+plot_varre(num_k_pca_all, "K-means em 4 componentes (≥ 80% da variância)")
+
+```
+
+É notável que a silhueta fica entre 0,63 e 0,65 para k de 5 a 7. O K escolhido foi de 5, pois fica muito próximo do máximo e possibilita a comparação direta com a Parte 2.
+
+```{r}
+
+k_means_pca_all <- kmeans(X_pca_all_comp, centers = 5, nstart = 15, iter.max = 100)
+
+clusters_pca_all <- ordena(k_means_pca_all$cluster)
+
+perfil(clusters_pca_all)
+
+scatter_pc(pca$x, clusters_pca_all, "K-means em 4 componentes projetado em PC1 x PC2", pca)
+
+```
+
+Os 5 perfis que foram gerados ao utilizar as 4 componentes que somam 80% da variância são praticamente idênticos aos da Parte 2.
+
+# Parte 4: Comparação entre as abordagens
+
+## Silhueta média
+
+Comparando a silhueta média das três abordagens:
+
+```{r}
+
+silhuetas <- bind_rows(
+  num_k         |> mutate(abordagem = "K-means nas 11 variáveis"),
+  num_k_pc2     |> mutate(abordagem = "PCA (2 componentes) + K-means"),
+  num_k_pca_all |> mutate(abordagem = "PCA (4 componentes) + K-means")
+)
+
+silhuetas |>
+  ggplot(aes(k, silhueta, color = abordagem)) +
+  geom_line() +
+  geom_point() +
+  scale_color_manual(values = pal) +
+  scale_x_continuous(breaks = 2:10) +
+  labs(title = "Silhueta média por abordagem", y = "Silhueta média")
+
+```
+
+a silhueta sobe de cerca de 0,51 (11 variáveis, k = 5) para cerca de 0,63 (4 componentes, k = 5) e 0,72 (2 componentes, k = 4). Uma silhueta maior com menos dimensões não significa segmentos mais úteis, porque parte da separação vem justamente da informação que foi descartada.
+
+## Discussão
+
+### Diferenças nos agrupamentos
+
+- Com 4 componentes (clusters_pca_all), o resultado é praticamente igual ao da Parte 2 (clusters_X);
+
+- Com 2 componentes (clusters_pc2), os segmentos de queijo e de vinho se fundem em um só, e a solução fica com 4 grupos.
+
+### K-means antes do PCA (Parte 2)
+
+- Vantagens: usa toda a informação, e os clusters se interpretam direto nas variáveis originais;
+
+- Limitações: as variáveis redundantes recebem peso extra. Gasto total, FLV e mercearia têm correlação entre 0,80 e 0,92, e interesse com dias desde a última compra tem −0,97. O modelo também fica mais exposto a ruído e tem silhueta menor.
+
+### PCA antes do K-means (Parte 3)
+
+- Vantagens: elimina a redundância entre as variáveis, reduz o ruído, roda mais rápido e produz grupos mais separados.
+
+- Limitações: as componentes são abstratas, então a interpretação precisa voltar às variáveis originais com perfil(). E quando se usam poucas componentes (2), somem diferenças que importam para o negócio, como vinho contra queijo.
+
+### Recomendação para este caso
+
+Use o K-means nas 11 variáveis ou nas 4 componentes, que dão o mesmo resultado. Use o PCA com 2 componentes apenas para visualizar.
+
+# Recomendações de negócio
+
+- Cluster 1: Clientes inativos/ em churn. Possível ação: reativação do cliente com cupons e promoções para reativar o cliente;
+
+- Cluster 2: Consumidores de cerveja. Possível ação: combos de churrasco e vendas-cruzadas com produtos de mercearia;
+
+- Cluster 3: Consumidores de cesta equilibrada. Possível ação: vendas-cruzadas de vinho com queijo.
+
+- Cluster 4: Consumidores de vinho ávidos. Possível ação: clube do vinho e anúncios de importados direcionados;
+
+- Cluster 5: Negócios relacionados a alimentos e heavy users. Possível ação: fidelidade e cashback.

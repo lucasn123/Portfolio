@@ -1,0 +1,907 @@
+---
+title: "Projeto Integrador"
+format: html
+editor: visual
+autor: "Caroline Torres, David Young, Marcelo Goulart, Luca Nascimento, Vítor Comissoli"
+---
+
+## 1. Definição de Métricas
+
+Primeiramente, antes mesmo de importar a base de dados tratada no Python, devemos decidir quais as métricas e modelos que seram utilizados e cujas performances preditivas serão comparadas.
+
+As métricas que utilizaremos nessa análise serão:
+
+- RMSE (Root Mean Squared Error)
+
+- $R^2$
+
+- Curva ROC (AUC)
+
+- Critério de Informação Bayesiano (BIC)
+
+- Acurácia
+
+A importância de se considerar métricas como essas na comparação e escolha entre modelos se dá justamente pela capacidade deles de quantificar o erro de forma padronizada para modelos completamente distintos, tornando os outputs dos mesmos mais interpretáveis e comparáveis.
+
+## 2. Modelagem
+
+```{r}
+#| message: false
+#| warning: false
+# Bibliotecas utilizadas
+
+library(tidymodels)
+library(dplyr)
+library(ggplot2)
+library(rsample)
+library(class)
+library(kknn)
+library(pROC)
+#library(themis)
+
+```
+
+Primeiramente, vamos importar o dataframe que foi tratado no R
+
+```{r}
+#| include: false
+path <- "dados/bisnode_R.csv"
+
+df <- read.csv(path, sep = ",")
+```
+
+```{r}
+head(df)
+```
+
+Temos então que tornar todas as variáveis categóricas em fatores (como foi feito em Python), assim como ajustar os níveis de "ceo_count".
+
+```{r}
+df$balsheet_flag <- as.factor(df$balsheet_flag)
+df$balsheet_notfullyear <- as.factor(df$balsheet_notfullyear)
+df$gender <- as.factor(df$gender)
+df$origin <- as.factor(df$origin)
+df$ind <- as.factor(df$ind)
+df$ind2 <- as.factor(df$ind2)
+df$urban_m <- as.factor(df$urban_m)
+df$region_m <- as.factor(df$region_m)
+df$deixou_de_operar <- as.factor(df$deixou_de_operar)
+df$vai_deixar_de_operar <- as.factor(df$vai_deixar_de_operar)
+df$vai_deixar_de_operar_em_2anos <- as.factor(df$vai_deixar_de_operar_em_2anos)
+df$vai_deixar_de_operar_em_até_2anos <- as.factor(df$vai_deixar_de_operar_em_até_2anos)
+df$grupo_idade <- as.factor(df$grupo_idade)
+
+df <- df |>
+  dplyr::mutate(ceo_count = as.character(ceo_count), ceo_count = dplyr::if_else(ceo_count %in% c("4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"), "4+", ceo_count), ceo_count = factor(ceo_count))
+
+df <- df |>
+  dplyr::mutate(ceo_count = as.character(ceo_count), ceo_count = dplyr::if_else(ceo_count %in% c("1.25403842663417"), "1", ceo_count), ceo_count = factor(ceo_count))
+
+df$ceo_count <- as.factor(df$ceo_count)
+
+```
+
+```{r}
+summary(df)
+```
+
+Tiraremos agora as váriáveis que possuem altíssima multicolinearidade com a nossa variável resposta do modelo (vai_deixar_de_operar_em_até_2anos).
+
+```{r}
+df2 <- df |>
+  dplyr::select(-c(deixou_de_operar, vai_deixar_de_operar, vai_deixar_de_operar_em_2anos))
+
+head(df2)
+```
+
+Agora, faremos o Split da base de dados entre Treino e Teste. Consideremos 70% dos dados destinados ao Treino e 30% destinado ao Teste e validação dos modelos.
+
+```{r}
+set.seed(1234)
+ 
+split <- initial_split(df2, prop = 0.7, strata = vai_deixar_de_operar_em_até_2anos)
+ 
+treinamento <- training(split)
+teste <- testing(split)
+```
+
+Vamos agora criar dataframes que possuem as variáveis preditoras, tanto com o log dos valores quanto sem.
+
+```{r}
+set.seed(1234)
+m <- cor(df[, sapply(df, is.numeric)])
+ 
+# Zera a diagonal e a parte duplicada (triangular inferior)
+m[lower.tri(m, diag = TRUE)] <- NA
+ 
+# Transforma em data frame de pares
+pares <- as.data.frame(as.table(m))
+names(pares) <- c("var1", "var2", "correlacao")
+ 
+# Remove NAs e filtra para valores de correlação acima de 0,7 (altos)
+pares <- pares[!is.na(pares$correlacao), ]
+pares <- pares[abs(pares$correlacao) > 0.7, ]
+ 
+# Ordena do maior pro menor (em módulo)
+pares <- pares[order(-abs(pares$correlacao)), ]
+ 
+print(pares)
+```
+
+```{r}
+df_sem_log = df2 |> select(-"founded_year",
+                          -"log_amort",
+                          -"log_curr_assets",
+                          -"log_curr_liab",
+                          -"log_extra_exp",
+                          -"log_extra_inc",
+                          -"log_extra_profit_loss",
+                          -"log_fixed_assets",
+                          -"log_inc_bef_tax",
+                          -"log_intang_assets",
+                          -"log_inventories",
+                          -"log_liq_assets",
+                          -"log_material_exp",
+                          -"log_personnel_exp",
+                          -"log_profit_loss_year",
+                          -"log_sales",
+                          -"log_share_eq",
+                          -"log_subscribed_cap",
+                          -"log_tang_assets",
+                          -"log_leverage",
+                          -'begin',
+                          -'end',
+                          -'founded_date'
+                          )
+ 
+df_com_log = df2 |> select(-"founded_year",
+                          -"amort",
+                          -"curr_assets",
+                          -"curr_liab",
+                          -"extra_exp",
+                          -"extra_inc",
+                          -"extra_profit_loss",
+                          -"fixed_assets",
+                          -"inc_bef_tax",
+                          -"intang_assets",
+                          -"inventories",
+                          -"liq_assets",
+                          -"material_exp",
+                          -"personnel_exp",
+                          -"profit_loss_year",
+                          -"sales",
+                          -"share_eq",
+                          -"subscribed_cap",
+                          -"tang_assets",
+                          -"leverage",
+                          -'begin',
+                          -'end',
+                          -'founded_date'
+                          )
+```
+
+```{r}
+m <- cor(df_sem_log[, sapply(df_sem_log, is.numeric)])
+ 
+# Zera a diagonal e a parte duplicada (triangular inferior)
+m[lower.tri(m, diag = TRUE)] <- NA
+ 
+# Transforma em data frame de pares
+pares <- as.data.frame(as.table(m))
+names(pares) <- c("var1", "var2", "correlacao")
+ 
+# Remove NAs e filtra para valores de correlação acima de 0,7 (altos)
+pares <- pares[!is.na(pares$correlacao), ]
+pares <- pares[abs(pares$correlacao) > 0.7, ]
+ 
+# Ordena do maior pro menor (em módulo)
+pares <- pares[order(-abs(pares$correlacao)), ]
+ 
+print(pares)
+```
+
+```{r}
+m <- cor(df_com_log[, sapply(df_com_log, is.numeric)])
+ 
+# Zera a diagonal e a parte duplicada (triangular inferior)
+m[lower.tri(m, diag = TRUE)] <- NA
+ 
+# Transforma em data frame de pares
+pares <- as.data.frame(as.table(m))
+names(pares) <- c("var1", "var2", "correlacao")
+ 
+# Remove NAs e filtra para valores de correlação acima de 0,7 (altos)
+pares <- pares[!is.na(pares$correlacao), ]
+pares <- pares[abs(pares$correlacao) > 0.7, ]
+ 
+# Ordena do maior pro menor (em módulo)
+pares <- pares[order(-abs(pares$correlacao)), ]
+ 
+print(pares)
+```
+
+```{r}
+set.seed(1234)
+
+split_com_log <- split <- initial_split(df_com_log, prop = 0.7, strata = vai_deixar_de_operar_em_até_2anos)
+
+treinamento_com_log <- training(split_com_log)
+teste_com_log <- testing(split_com_log)
+```
+
+Por fim, vamos criar o tibble que será preenchido no item 2.
+
+```{r}
+resultados <- tibble(Modelo = c("Reg. Logística (Stepwise)", "Reg. Elastic-Net", "Random Forest (Bagging)", "XGBoosting", "Clusterização"), RMSE = NA, 'R^2' = NA, AUC = NA, BIC = NA, Acurácia = NA)
+
+resultados
+```
+
+#### Regressão Logística (Stepwise)
+
+Marcelo
+
+#### Elastic-Net
+
+Nesta seção do nosso projeto iremos aplicar um modelo de Elastic-net aos nossos dados, e para isso, definimos que seria interessante fazer uma variação de 0 a 1 do hiperparâmetro Alpha, assim fazendo 5 diferentes modelos:
+
+- Alpha = 0 sendo uma regressão do tipo Ridge;
+
+- Alpha = 0.25, dando mais peso ao Ridge que o Lasso;
+
+- Alpha = 0.5, dando pesos iguais a ambos os modelos;
+
+- Alpha = 0.75, dando mais pesso ao Lasso que ao Ridge;
+
+- Alpha = 1, sendo uma regressão do tipo Lasso.
+
+Faremos um cross validation em cada um desses modelos na base de treinamento para que encontremos o melhor valor de Lambda para cada, e aplicaremos esses modelos à nossa base de teste para calcular as métricas para cada um e encontrar o melhor modelo entre eles! Para esta avaliação, utilizaremos um número de Lambdas (nlambda) = 200.
+
+Primeiramente, iremos transformar nossa variável resposta em binária para evitar problemas na hora de rodar os modelos:
+
+```{r}
+
+set.seed(1234)
+
+#criando um novo treinamento e teste que me permita fazer alterações sem causar conflito com os modelos dos colegas
+treinamento_elastic <- treinamento_com_log
+teste_elastic <- teste_com_log
+
+#transformando a coluna da variável resposta em binário para facilitar o modelo:
+treinamento_elastic <- treinamento_elastic |>
+  mutate(
+    resposta_binaria = case_when(
+      tolower(as.character(
+        vai_deixar_de_operar_em_até_2anos
+      )) == "true"  ~ 1,
+      
+      tolower(as.character(
+        vai_deixar_de_operar_em_até_2anos
+      )) == "false" ~ 0,
+      
+      TRUE ~ NA_real_
+    )
+  )
+
+teste_elastic <- teste_elastic |>
+  mutate(
+    resposta_binaria = case_when(
+      tolower(as.character(
+        vai_deixar_de_operar_em_até_2anos
+      )) == "true"  ~ 1,
+      
+      tolower(as.character(
+        vai_deixar_de_operar_em_até_2anos
+      )) == "false" ~ 0,
+      
+      TRUE ~ NA_real_
+    )
+  )
+```
+
+Agora temos as bases de treino e teste com a variavével resposta binária. Vamos então prosseguir criando primeiro as separações para resposta do treino e teste:
+
+```{r}
+y_treinamento_elastic <- treinamento_elastic$resposta_binaria
+y_teste_elastic  <- teste_elastic$resposta_binaria
+```
+
+Vamos agora criar as matrizes para as preditoras:
+
+```{r}
+
+#primeiro é mais fácil criar novos df's onde já removemos ambas as instâncias da variável resposta (categórica e binária)
+preditores_treinamento_elastic <- treinamento_elastic |>
+  select(
+    -vai_deixar_de_operar_em_até_2anos,
+    -resposta_binaria
+  )
+
+preditores_teste_elastic <- teste_elastic |>
+  select(
+    -vai_deixar_de_operar_em_até_2anos,
+    -resposta_binaria
+  )
+```
+
+```{r}
+
+#vamos agora criar as matrizes:
+termos <- terms(~ ., data = preditores_treinamento_elastic)
+
+frame_treinamento_elastic <- model.frame(
+  termos,
+  data = preditores_treinamento_elastic,
+  na.action = na.pass)
+
+niveis_treinamento_elastic <- .getXlevels(
+  termos,
+  frame_treinamento_elastic)
+
+x_treinamento_elastic <- model.matrix(
+  termos,
+  data = preditores_treinamento_elastic)[, -1]
+
+x_teste_elastic <- model.matrix(
+  termos,
+  data = preditores_teste_elastic,
+  xlev = niveis_treinamento_elastic)[, -1]
+
+
+```
+
+Vamos checar se as colunas criadas são idênticas para o treino e teste:
+
+```{r}
+dim(x_treinamento_elastic)
+dim(x_teste_elastic)
+
+identical(
+  colnames(x_treinamento_elastic),
+  colnames(x_teste_elastic)
+)
+```
+
+Vamos agora checar se existem valores nulos nessas colunas, tanto na resposta quando nas matrizes, pois o glmnet não aceita valores nulos.
+
+```{r}
+sum(is.na(x_treinamento_elastic))
+sum(is.na(x_teste_elastic))
+sum(is.na(y_treinamento_elastic))
+sum(is.na(y_teste_elastic))
+```
+
+Vemos que as colunas são idênticas e não possuem valores nulos, então podemos prosseguir.
+
+Vamos criar os folds para nosso cross validation agora:
+
+```{r}
+set.seed(1234)
+
+numero_folds <- 10
+
+fold_id <- integer(length(y_treinamento_elastic))
+
+fold_id[y_treinamento_elastic == 0] <- sample(
+  rep(
+    1:numero_folds,
+    length.out = sum(y_treinamento_elastic == 0)
+  )
+)
+
+fold_id[y_treinamento_elastic == 1] <- sample(
+  rep(
+    1:numero_folds,
+    length.out = sum(y_treinamento_elastic == 1)
+  )
+)
+
+table(fold_id, y_treinamento_elastic)
+```
+
+Agora vamos rodar os 5 modelos diferentes, cada um seguindo os mesmos folds que foram setados previamente:
+
+```{r}
+valores_alpha <- c(0, 0.25, 0.50, 0.75, 1)
+
+modelos_cv <- lapply(
+  valores_alpha,
+  function(alpha_atual) {
+    
+    cv.glmnet(
+      x = x_treinamento_elastic,
+      y = y_treinamento_elastic,
+      family = "binomial",
+      alpha = alpha_atual,
+      nlambda = 200,
+      foldid = fold_id,
+      type.measure = "deviance",
+      standardize = TRUE
+    )
+  }
+)
+```
+
+Comparando agora os resultados do cross validation:
+
+```{r}
+resultados_cv <- data.frame(
+  alpha = valores_alpha,
+  
+  lambda_min = sapply(
+    modelos_cv,
+    function(modelo) modelo$lambda.min
+  ),
+  
+  lambda_1se = sapply(
+    modelos_cv,
+    function(modelo) modelo$lambda.1se
+  ),
+  
+  erro_cv = sapply(
+    modelos_cv,
+    function(modelo) min(modelo$cvm)
+  )
+)
+
+resultados_cv
+```
+
+Selecionando a menor perda da validação cruzada:
+
+```{r}
+melhor_indice <- which.min(resultados_cv$erro_cv)
+
+melhor_alpha <- resultados_cv$alpha[melhor_indice]
+melhor_lambda <- resultados_cv$lambda_min[melhor_indice]
+
+melhor_indice
+melhor_alpha
+melhor_lambda
+```
+
+Ao printar qual seria o melhor valor de alpha e o melhor valor de lambda para esse alpha, chegamos a uma conclusão interessante, onde para todos os modelos aplicados, o melhor modelo seria um modelo de regressão Lasso! Isso provavelmente se dá devido ao fato de que nossa base de dados possue muitas variáveis preditoras, então ao cortar as menos importantes o Lasso nos retornará um resultado melhor quando comparado à modelos que usam mais variáveis.
+
+Utilizando agora os melhores valores encontrados para criar um modelo otimizado:
+
+```{r}
+modelo_final_elastic <- modelos_cv[[melhor_indice]]
+```
+
+Considerando o modelo final gerado no teste anterior, vamos agora gerar uma previsão, para então fazer a comparação das métricas escolhidas com os resultados dos outros modelos escolhidos para este projeto.
+
+Primeiramente iremos gerar as probabilidades de falir ou não:
+
+```{r}
+probabilidades_teste_elastic <- predict(
+  modelo_final_elastic,
+  newx = x_teste_elastic,
+  s = "lambda.min",
+  type = "response"
+) |>
+  as.numeric()
+```
+
+Conferindo os resultados, onde cada valor seria a probabilidade estimada da empresa deixar de operar em até 2 anos:
+
+```{r}
+head(probabilidades_teste_elastic)
+summary(probabilidades_teste_elastic)
+```
+
+Calculando o rmse:
+
+```{r}
+rmse_elastic <- sqrt(
+  mean(
+    (y_teste_elastic - probabilidades_teste_elastic)^2,
+    na.rm = TRUE
+  )
+)
+```
+
+Calculando o R² preditivo por ser uma resposta binária:
+
+```{r}
+r2_elastic <- 1 -
+  sum((y_teste_elastic - probabilidades_teste_elastic)^2) /
+  sum((y_teste_elastic - mean(y_teste_elastic))^2)
+```
+
+Podemos observar que o valor de R² é bem baixo, indicando que o modelo não performa muito melhor do que o modelo que sempre prevê a média.
+
+Calculando AUC e plotando a curva ROC do modelo otimizado:
+
+```{r}
+
+#Calculando AUC:
+curva_roc_elastic <- roc(
+  response = y_teste_elastic,
+  predictor = probabilidades_teste_elastic,
+  levels = c(0, 1),
+  direction = "<")
+
+auc_teste_elastic <- as.numeric(auc(curva_roc))
+
+#plotando a curva ROC do modelo:
+
+plot(
+  curva_roc_elastic,
+  col = "#D7191C",
+  lwd = 2,
+  main = paste(
+    "Curva ROC — AUC =",
+    round(auc_teste_elastic, 3)))
+
+
+auc_teste_elastic
+```
+
+Temos um valor de AUC de 0.85, que nos mostra uma forte capacidade do modelo de separar as classes!!
+
+Calculando a acurácia do modelo otimizado encontrado e gerando uma matriz de confusão para este modelo específico:
+
+```{r}
+
+previsoes_teste_elastic <- ifelse(probabilidades_teste_elastic >= 0.5, 1, 0)
+
+acuracia_elastic <- mean(previsoes_teste_elastic == y_teste_elastic, na.rm = TRUE)
+
+matriz_confusao_elastic <- table(
+  Observado = y_teste_elastic,
+  Previsto = previsoes_teste_elastic)
+
+matriz_confusao_elastic
+
+
+```
+
+Podemos notar que utilizando a nota de corte para acurária \>= 0.5, o modelo falhou em prever quando as empresas iriam falir ou não, portando vamos rodar novamente esta parte do código testando diferentes valores de nota de corte. iremos testar incrementos de 10 em 10%, avaliando tanto a acurácia quanto .
+
+```{r}
+notas_corte_elastic <- c(0.1, 0.2, 0.3, 0.4, 0.5)
+
+resultados_cortes_elastic <- lapply(notas_corte_elastic, function(corte) {
+
+  previsoes <- ifelse(
+    probabilidades_teste_elastic >= corte,
+    1,
+    0
+  )
+
+  VP <- sum(previsoes == 1 & y_teste_elastic == 1)
+  VN <- sum(previsoes == 0 & y_teste_elastic == 0)
+  FP <- sum(previsoes == 1 & y_teste_elastic == 0)
+  FN <- sum(previsoes == 0 & y_teste_elastic == 1)
+
+  acuracia <- (VP + VN) / (VP + VN + FP + FN)
+  sensibilidade <- VP / (VP + FN)
+  especificidade <- VN / (VN + FP)
+
+  precisao <- ifelse(
+    VP + FP == 0,
+    NA,
+    VP / (VP + FP)
+  )
+
+  f1_score <- ifelse(
+    is.na(precisao) ||
+      precisao + sensibilidade == 0,
+    NA,
+    2 * precisao * sensibilidade /
+      (precisao + sensibilidade)
+  )
+
+  data.frame(
+    corte = corte,
+    VP = VP,
+    VN = VN,
+    FP = FP,
+    FN = FN,
+    acuracia = acuracia,
+    sensibilidade = sensibilidade,
+    especificidade = especificidade,
+    precisao = precisao,
+    F1 = f1_score,
+    acuracia_balanceada =
+      (sensibilidade + especificidade) / 2
+  )
+})
+
+resultados_cortes_elastic <- bind_rows(resultados_cortes_elastic)
+
+resultados_cortes_elastic
+```
+
+Tornando nossa tabela de resultados por corte mais legível:
+
+```{r}
+resultados_cortes_elastic |>
+  mutate(
+    across(
+      c(
+        acuracia,
+        sensibilidade,
+        especificidade,
+        precisao,
+        F1,
+        acuracia_balanceada
+      ),
+      ~ round(.x, 3)
+    )
+  )
+```
+
+Com essa tabela de resultados, podemos observar que apesar das notas de corte maiore nos retornarem uma acurácia maior, isso se dá devido ao desbalanceamento da variável resposta na nossa base de dados e que com notas de corte como 0.3 e 0.4 o modelo praticamente já deixa de identificar empresas que encerrariam suas operações. A nota de corte de 0.1 é a que apresenta o maior equilíbrio, com uma sensibilidade de 42,6%, uma especificidade de 94%, acurácia de 92,7% e acurácia balanceada de 68,3%.
+
+Já iremos separar o valor da acurácia desse modelo que utiliza a nota de corte 0.1 para preencher a tabela de resultados.
+
+```{r}
+acuracia_elastic_01 <- resultados_cortes_elastic |>
+  filter(near(corte, 0.1)) |>
+  pull(acuracia)
+
+acuracia_elastic_01
+```
+
+Calculando BIC para meu modelo final:
+
+```{r}
+
+probabilidades_treino_elastic <- predict(
+  modelo_final_elastic,
+  newx = x_treinamento_elastic,
+  s = "lambda.min",
+  type = "response"
+) |>
+  as.numeric()
+
+
+epsilon <- 1e-15
+
+probabilidades_treino_elastic <- pmin(
+  pmax(probabilidades_treino_elastic, epsilon),
+  1 - epsilon
+)
+
+
+# 3. Calcular a log-verossimilhança binomial
+
+log_verossimilhanca_elastic <- sum(
+  y_treinamento_elastic *
+    log(probabilidades_treino_elastic) +
+  
+  (1 - y_treinamento_elastic) *
+    log1p(-probabilidades_treino_elastic)
+)
+
+
+coeficientes_elastic <- as.matrix(
+  coef(
+    modelo_final_elastic,
+    s = "lambda.min"
+  )
+)
+
+
+
+numero_preditores_nao_nulos <- sum(
+  coeficientes_elastic[-1, 1] != 0
+)
+
+
+numero_parametros <- numero_preditores_nao_nulos + 1
+
+
+n_treino <- length(y_treinamento_elastic)
+
+
+BIC_elastic <- -2 * log_verossimilhanca_elastic +
+  numero_parametros * log(n_treino)
+
+
+
+BIC_elastic
+```
+
+Como o glmnet não fornece diretamente um BIC tradicional, esse cálculo utiliza o número de coeficientes não nulos como aproximação dos graus de liberdade do Elastic Net.
+
+Colocando os resultados do elastic-net na tabela de resultados geral:
+
+```{r}
+resultados <- resultados |>
+  mutate(
+    RMSE = if_else(
+      Modelo == "Reg. Elastic-Net",
+      as.numeric(rmse_elastic),
+      RMSE
+    ),
+    
+    `R^2` = if_else(
+      Modelo == "Reg. Elastic-Net",
+      as.numeric(r2_elastic),
+      `R^2`
+    ),
+    
+    AUC = if_else(
+      Modelo == "Reg. Elastic-Net",
+      as.numeric(auc_teste_elastic),
+      AUC
+    ),
+    
+    BIC = if_else(
+      Modelo == "Reg. Elastic-Net",
+      as.numeric(BIC_elastic),
+      BIC
+    ),
+    
+    Acurácia = if_else(
+      Modelo == "Reg. Elastic-Net",
+      as.numeric(acuracia_elastic_01),
+      Acurácia
+    )
+  )
+```
+
+#### Random Forest (Bagging)
+
+David
+
+#### XGBoosting
+
+Carol
+
+#### Clusterização (KNN)
+
+Dentre os modelos de clusterização, pela variável resposta ser categórica, optamos por utilizar o KNN (K-Nearest Neighbors) como o modelo escolhido. O KNN é um algoritmo de aprendizado supervisionado que classifica uma observação com base na maioria dos rótulos de seus k vizinhos mais próximos.
+
+Primeiramente foram escolhidas as variáveis a serem utilizadas para o treino e teste do modelo de clusterização. Após inúmeros testes com combinações distintas, a combinação final de variáveis para predizer nossa variável resposta foram as variáveis presentes em df2 menos as variáveis listadas abaixo.
+
+Vale ressaltar que, como haviam tanto o conjunto de variáveis em escala logarítimica quanto o conjunto em escala regular, e como o modelo performou melhor sem as variáveis log, optou-se por deixar somente as variáveis numéricas em escala regular.
+
+```{r}
+set.seed(1234)
+
+treino_knn <- treinamento %>% 
+  select(-year, -begin, -end, -founded_date, -leverage, -log_leverage, -ind, -grupo_idade, -log_sales, -log_amort, -log_curr_assets, -log_curr_liab, -log_extra_exp, -log_extra_inc, -log_extra_profit_loss, -log_fixed_assets, -log_inc_bef_tax, -log_intang_assets, -log_inventories, -log_liq_assets, -log_material_exp, -log_personnel_exp, -log_profit_loss_year, -log_share_eq, -log_subscribed_cap, -log_tang_assets, -balsheet_notfullyear, -balsheet_flag, -balsheet_length, -origin, -female, -foreign)
+
+teste_knn <- teste %>% 
+  select(-year, -begin, -end, -founded_date, -leverage, -log_leverage, -ind, -grupo_idade, -log_sales, -log_amort, -log_curr_assets, -log_curr_liab, -log_extra_exp, -log_extra_inc, -log_extra_profit_loss, -log_fixed_assets, -log_inc_bef_tax, -log_intang_assets, -log_inventories, -log_liq_assets, -log_material_exp, -log_personnel_exp, -log_profit_loss_year, -log_share_eq, -log_subscribed_cap, -log_tang_assets, -balsheet_notfullyear, -balsheet_flag, -balsheet_length, -origin, -female, -foreign)
+```
+
+Realizou-se então a validação cruzada para o modelo de KNN, utilizando 5 folds, e a especificação do modelo com a função `nearest_neighbor()` do pacote `tidymodels`, permitindo-se testar diferentes valores de K.
+
+```{r}
+# Criando blocos de validação cruzada no dataset de treinamento
+cv_folds <- vfold_cv(treino_knn, v = 5, strata = vai_deixar_de_operar_em_até_2anos)
+```
+
+```{r}
+# Especificação do modelo kNN, preparando para testar vários valores para K
+espec_knn <- nearest_neighbor(neighbors = tune()) %>% 
+  set_engine("kknn") %>% 
+  set_mode("classification")
+```
+
+Criou-se a "receita" de pré-processamento para o modelo de KNN, que basicamente consiste na transformação de variáveis categóricas em dummies, no preenchimento de eventuais valores faltantes não esperados, na normalização dos dados e na remoção de variáveis com apenas um único valor constante.
+
+```{r}
+# Pré-processamento (Obrigatório para kNN)
+receita_knn <- recipe(vai_deixar_de_operar_em_até_2anos ~ ., data = treino_knn) %>% 
+  step_novel(all_nominal_predictors()) %>%   # Trata novas categorias no teste, se houver
+  step_dummy(all_nominal_predictors()) %>%   # Transforma texto/categorias em números (0 e 1)
+  step_impute_median(all_numeric_predictors()) %>% # Preenche valores faltantes com a mediana da coluna
+  step_zv(all_predictors()) %>%              # Remove colunas que têm um único valor constante
+  step_normalize(all_numeric_predictors())   # Coloca todos os números na mesma escala (Média 0, Variância 1)
+
+wf_knn <- workflow() %>% 
+  add_recipe(receita_knn) %>% 
+  add_model(espec_knn)
+```
+
+Após inúmeros testes, optou-se por testar apenas os valores de K = 1 e K = 3, pois valores maiores de K apresentam métricas muito inferiores (por conta do desbalanceamento absurda das categorias da variável resposta, além da dimunuição do tempo que o modelo leva para se ajustar, que com muitos valores crescia exponencialmente).
+
+```{r}
+# Valores de K a serem testados (apenas números ímpares para evitar empates)
+grade_k <- tibble(neighbors = c(1, 3))
+```
+
+Executou-se então o ajuste de hiperparâmetros para encontrar o melhor valor de K dentre os especificados anteriormente, com base na acurácia e no AUC.
+
+```{r}
+# Executar o Ajuste de hiperparâmetros
+resultado_tuning <- tune_grid(
+  wf_knn,
+  resamples = cv_folds,
+  grid = grade_k,
+  metrics = metric_set(accuracy, roc_auc)
+)
+```
+
+```{r}
+# Melhores valores de K com base na Acurácia
+show_best(resultado_tuning, metric = "accuracy")
+```
+
+```{r}
+# Melhores valores de K com base em AUC
+show_best(resultado_tuning, metric = "roc_auc")
+```
+
+Utilizando o K que gerou a maior acurácia, obtemos então o modelo a seguir:
+
+```{r}
+# Seleciona o K com melhor acurácia
+melhor_k <- select_best(resultado_tuning, metric = "accuracy")
+wf_final <- finalize_workflow(wf_knn, melhor_k)
+```
+
+```{r}
+# Treina o modelo final no 'treino_knn' completo com o melhor K e testa em 'teste_knn'
+modelo_final_treinado <- fit(wf_final, data = treino_knn)
+
+# Gera as predições de classe e de probabilidade diretamente do teste_knn
+predicoes_classe <- predict(modelo_final_treinado, new_data = teste_knn, type = "class")
+predicoes_prob  <- predict(modelo_final_treinado, new_data = teste_knn, type = "prob")
+
+# Consolida todas as predições em um único dataframe
+predicoes_teste <- teste_knn %>%
+  select(vai_deixar_de_operar_em_até_2anos) %>%
+  bind_cols(predicoes_classe, predicoes_prob)
+```
+
+Temos então a seguinte matriz de confusão proveniente do modelo final:
+
+```{r}
+# Matriz de Confusão para ver os erros e acertos no teste
+predicoes_teste %>% 
+  conf_mat(truth = vai_deixar_de_operar_em_até_2anos, estimate = .pred_class)
+```
+
+Observa-se que a acurácia do modelo é inflada artificialmente devido ao enorme desbalanceamento das classes, onde por mais que a soma da diagonal principal seja alta, o valor de verdadeiros positivos é muito baixo, o que implica que o modelo não é bom para prever os casos onde as empresas deixam de operar em até dois anos.
+
+Vamos agora então calcular as métricas solicitadas (usando a base de teste) para o modelo de KNN.
+
+Vale ressaltar que, para calcular tanto o RMSE quanto o $R^2$ em um modelo de classificação como esse, é necessário transformar a variável resposta em numérica, onde 1 representa a classe "True" e 0 representa a classe "False", o que não é muito comparável com os outros modelos, já que essas medidas resumo conceitualmente não se adequam bem a esse caso.
+
+```{r}
+dados_metricas_reg <- predicoes_teste %>%
+  mutate(
+    verdade_num = if_else(vai_deixar_de_operar_em_até_2anos == "True", 1, 0),
+    # Captura a probabilidade predita para a classe "True"
+    prob_true = .pred_True)
+```
+
+```{r}
+# Calculando as métricas comparativas
+calc_acuracia <- accuracy_vec(predicoes_teste$vai_deixar_de_operar_em_até_2anos, predicoes_teste$.pred_class)
+calc_auc <- roc_auc_vec(predicoes_teste$vai_deixar_de_operar_em_até_2anos, predicoes_teste$.pred_True)
+calc_rmse <- rmse_vec(dados_metricas_reg$verdade_num, dados_metricas_reg$prob_true)
+calc_rsq <- rsq_vec(dados_metricas_reg$verdade_num, dados_metricas_reg$prob_true)
+
+# Nota: O BIC permanece NA para o kNN devido à ausência de verossimilhança paramétrica.
+calc_bic <- NA_real_ 
+```
+
+Por fim, inserimos os valores calculados na linha correspondente à "Clusterização" (kNN) no tibble de resultados.
+
+```{r}
+# Inserindo os dados calculados na linha correspondente à "Clusterização" (kNN)
+resultados <- resultados %>%
+  mutate(
+    RMSE = if_else(Modelo == "Clusterização", calc_rmse, RMSE),
+    `R^2`= if_else(Modelo == "Clusterização", calc_rsq, `R^2`),
+    AUC = if_else(Modelo == "Clusterização", calc_auc, AUC),
+    BIC = if_else(Modelo == "Clusterização", calc_bic, BIC),
+    Acurácia = if_else(Modelo == "Clusterização", calc_acuracia, Acurácia)
+  )
+
+print(resultados) |> 
+  arrange(AUC)
+```
+
+Observa-se que o modelo de KNN apresenta uma acurácia relativamente alta, mas isso é enganoso devido ao desbalanceamento das classes. A AUC também é bem baixa (basicamente igual a $\frac{1}{2}$, ou seja, com um desempenho de uma moeda dar Cara ou Coroa), indicando que o modelo não é eficaz em distinguir entre as classes. O RMSE e o R² são métricas menos relevantes para modelos de classificação, mas foram incluídas para fins de comparação.
+
+## 3. Comparação entre os Modelos
+
+## 4. Interpretação da Importância das Variáveis Preditoras
