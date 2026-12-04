@@ -28,3 +28,6 @@ desktop.ini
 artefatos/
 *.keras
 *.npy
+
+# Exceção: microdados da PNAD usados no projeto 03 da graduação
+!graduacao-insper-2017/03-acesso-internet-tv-pnad/dados/DOM2013csv.zip
