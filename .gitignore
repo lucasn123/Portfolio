@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Dados (versionar só amostras pequenas, se necessário)
+data/raw/
+*.parquet
+*.h5
+*.pkl
+*.joblib
+*.zip
+
+# Credenciais e ambiente
+.env
+*.pem
+credentials*.json
+.aws/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
