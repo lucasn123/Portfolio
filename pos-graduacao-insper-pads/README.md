@@ -1,4 +1,4 @@
-# Pós-Graduação em Ciência dos Dados: Insper PADS (2026)
+# Pós-Graduação em Ciência dos Dados: Insper PADS (2026–2027, em andamento)
 
 [← voltar ao portfólio](../)
 

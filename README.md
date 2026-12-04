@@ -2,7 +2,7 @@
 
 Projetos de ciência de dados e machine learning da graduação e da pós-graduação no Insper. Vão de classificadores Naive Bayes escritos do zero até redes neurais convolucionais, com modelagem preditiva, NLP e aprendizado não supervisionado, em **Python** e **R**.
 
-## Pós-graduação em Ciência dos Dados: Insper PADS (2026)
+## Pós-graduação em Ciência dos Dados: Insper PADS (2026–2027, em andamento)
 
 | Projeto | Tipo de problema | Técnicas | Resultado principal | Relatório |
 |---|---|---|---|---|
