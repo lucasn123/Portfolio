@@ -1,34 +1,34 @@
-# Portfólio de Ciência de Dados: Pós-Graduação no Insper
+# Portfólio de Ciência de Dados: Luca Nascimento
 
-Projetos desenvolvidos durante a pós-graduação em Ciência dos Dados no Insper (PADS). Eles cobrem modelagem preditiva, *deep learning*, aprendizado não supervisionado e engenharia de dados, em **Python** e **R**.
+Projetos de ciência de dados e machine learning da graduação e da pós-graduação no Insper. Vão de classificadores Naive Bayes escritos do zero até redes neurais convolucionais, com modelagem preditiva, NLP e aprendizado não supervisionado, em **Python** e **R**.
 
-## Projetos
+## Pós-graduação em Ciência dos Dados: Insper PADS (2026)
 
-| # | Projeto | Tipo de problema | Técnicas | Ferramentas | Resultado principal |
-|---|---|---|---|---|---|
-| 01 | [Classificação de dígitos manuscritos](01-classificacao-digitos-mnist/) | Classificação de imagens | MLP, CNN, BatchNorm, *data augmentation*, *ensemble* | Python, Keras | **99,67%** de acurácia no teste |
-| 02 | [Segmentação de clientes de varejo](02-segmentacao-clientes/) | Clusterização | K-means, PCA, silhueta | R, tidyverse | 5 segmentos com ações de marketing |
-| 03 | [Previsão de consumo de energia](03-previsao-consumo-energia/) | Regressão | Linear, Ridge, LASSO, árvore, *random forest* | R, tidymodels | LASSO com R² de **0,79** no teste (RMSE de 39 kWh) |
-| 04 | [Previsão de encerramento de empresas](04-projeto-integrador-bisnode/) | Classificação binária desbalanceada | Random Forest, XGBoost, Elastic-Net, logística, kNN | Python, R | Random Forest com **82% de sensibilidade** (AUC 0,856) |
+| Projeto | Tipo de problema | Técnicas | Resultado principal | Relatório |
+|---|---|---|---|---|
+| [Classificação de dígitos manuscritos](pos-graduacao-insper-pads/01-classificacao-digitos-mnist/) | Classificação de imagens | CNN, BatchNorm, *data augmentation*, *ensemble* (Keras) | **99,67%** de acurácia no teste | [📄 online](https://lucasn123.github.io/Portfolio/pos-graduacao-insper-pads/01-classificacao-digitos-mnist/relatorio.html) |
+| [Previsão de encerramento de empresas](pos-graduacao-insper-pads/04-projeto-integrador-bisnode/) | Classificação binária desbalanceada | Random Forest, XGBoost, Elastic-Net, logística, kNN | Random Forest com **82% de sensibilidade** (AUC 0,856) | [📄 online](https://lucasn123.github.io/Portfolio/pos-graduacao-insper-pads/04-projeto-integrador-bisnode/02_modelagem.html) |
+| [Segmentação de clientes de varejo](pos-graduacao-insper-pads/02-segmentacao-clientes/) | Clusterização | K-means, PCA, silhueta | 5 segmentos com ações de marketing | [📄 online](https://lucasn123.github.io/Portfolio/pos-graduacao-insper-pads/02-segmentacao-clientes/relatorio.html) |
+| [Previsão de consumo de energia](pos-graduacao-insper-pads/03-previsao-consumo-energia/) | Regressão | Linear, Ridge, LASSO, árvore, *random forest* (tidymodels) | LASSO com R² de **0,79** no teste | [📄 online](https://lucasn123.github.io/Portfolio/pos-graduacao-insper-pads/03-previsao-consumo-energia/relatorio.html) |
 
-## Relatórios online
+## Graduação: Ciência dos Dados, Insper (2017)
 
-- [Classificação de dígitos com redes neurais](https://lucasn123.github.io/portfolio-pads/01-classificacao-digitos-mnist/relatorio.html)
-- [Segmentação de clientes de varejo](https://lucasn123.github.io/portfolio-pads/02-segmentacao-clientes/relatorio.html)
-- [Previsão de consumo de energia](https://lucasn123.github.io/portfolio-pads/03-previsao-consumo-energia/relatorio.html)
-- [Previsão de encerramento de empresas: tratamento](https://lucasn123.github.io/portfolio-pads/04-projeto-integrador-bisnode/01_tratamento_dados.html) · [modelagem](https://lucasn123.github.io/portfolio-pads/04-projeto-integrador-bisnode/02_modelagem.html)
+| Projeto | Tipo de problema | Técnicas | Resultado principal |
+|---|---|---|---|
+| [Detecção de fraudes em transações](graduacao-insper-2017/01-deteccao-fraudes-naive-bayes/) | Classificação binária desbalanceada | Naive Bayes Gaussiano e Multinomial | 86% das fraudes detectadas |
+| [Classificador de relevância de tweets](graduacao-insper-2017/02-classificador-tweets-naive-bayes/) | Classificação de texto (NLP) | Naive Bayes implementado do zero, API do Twitter | 76% de acurácia e 89% de precisão |
 
-## Competências demonstradas
+Os projetos de 2017 trazem uma seção **"O que eu faria diferente hoje"**, com uma revisão crítica feita depois da pós.
 
-- **Modelagem:** regressão, classificação, regularização, métodos de árvore, redes neurais convolucionais, *ensembles*
+## Competências
+
+- **Modelagem supervisionada:** regressão, classificação, regularização (Ridge, LASSO, Elastic-Net), árvores, *bagging* e *boosting*, Naive Bayes
+- **Deep learning:** redes densas e convolucionais, regularização, *ensembles* (TensorFlow/Keras)
 - **Não supervisionado:** K-means, PCA, avaliação de clusters
-- **Boas práticas:** divisão treino/validação/teste, validação cruzada, pré-processamento sem vazamento de dados, relatórios reprodutíveis em Quarto
-- **Comunicação:** tradução dos resultados em recomendações de negócio
+- **NLP:** coleta via API, limpeza de texto, classificação de texto
+- **Avaliação:** validação cruzada, treino/validação/teste sem vazamento de dados, métricas para classes desbalanceadas, otimização do ponto de corte
+- **Ferramentas:** Python (pandas, scikit-learn, Keras), R (tidyverse, tidymodels), Quarto, Jupyter, Git
 
 ## Trabalhos em grupo
 
-Os projetos 02 e 04 foram feitos em grupo. O README de cada um lista os coautores e descreve a minha contribuição.
-
-## Dados
-
-As bases usadas estão incluídas em cada projeto (pasta `dados/`). São bases públicas ou didáticas, sem dados pessoais. A única exceção são os modelos treinados do projeto 01, que o relatório consegue regenerar.
+Vários projetos foram feitos em grupo. O README de cada um lista os coautores e descreve a minha contribuição.

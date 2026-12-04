@@ -33,7 +33,7 @@ Agrupar os cerca de 60 mil clientes de uma rede de supermercados (case Pão de A
 | Arquivo | Conteúdo |
 |---|---|
 | [`relatorio.pdf`](relatorio.pdf) | Relatório final (abre direto no GitHub) |
-| [**📄 Ver relatório online**](https://lucasn123.github.io/portfolio-pads/02-segmentacao-clientes/relatorio.html) | Mesmo relatório em HTML, com o código ([`relatorio.html`](relatorio.html)) |
+| [**📄 Ver relatório online**](https://lucasn123.github.io/Portfolio/pos-graduacao-insper-pads/02-segmentacao-clientes/relatorio.html) | Mesmo relatório em HTML, com o código ([`relatorio.html`](relatorio.html)) |
 | [`case_clientes.qmd`](case_clientes.qmd) | Código-fonte em Quarto/R |
 
 ## Dados

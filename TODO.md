@@ -16,3 +16,9 @@
 - [ ] Opcional: incluir a avaliação de Big Data e Computação em Nuvem (PySpark/SQL) quando ela for concluída
 - [x] Revisão final e repositório **público** (2026-12-04)
 - [ ] Fixar o repositório no perfil e colocar o link no currículo
+
+## Graduação 2017 (adicionado em 2026-12-04)
+- [x] Copiar os projetos de fraudes (rodrigocrespo/Projeto-Final-de-CD) e de tweets (andreneustein/analise_de_sentimentos)
+- [x] Trocar os @ de pessoas físicas por `@usuario` nos tweets
+- [ ] Confirmar com o usuário a contribuição dele em cada projeto (escrita a partir do histórico de commits)
+- [ ] Candidatos: lucasn123/CD_2017_2_Luca_Nascimento, lucasn123/inspermons-luca-e-luigi, betofr1/projeto-final-dessoft

@@ -33,9 +33,9 @@ Prever se uma empresa **deixará de operar em até 2 anos** usando o painel de e
 |---|---|
 | [`apresentacao.pdf`](apresentacao.pdf) | Slides da apresentação do projeto (abre direto no GitHub) |
 | [`01_tratamento_dados.ipynb`](01_tratamento_dados.ipynb) | Tratamento dos dados em Python (Google Colab), com as saídas |
-| [**📄 Ver tratamento online**](https://lucasn123.github.io/portfolio-pads/04-projeto-integrador-bisnode/01_tratamento_dados.html) | Notebook renderizado ([`01_tratamento_dados.html`](01_tratamento_dados.html)) |
+| [**📄 Ver tratamento online**](https://lucasn123.github.io/Portfolio/pos-graduacao-insper-pads/04-projeto-integrador-bisnode/01_tratamento_dados.html) | Notebook renderizado ([`01_tratamento_dados.html`](01_tratamento_dados.html)) |
 | [`02_modelagem.qmd`](02_modelagem.qmd) | Modelagem e comparação em Quarto/R |
-| [**📄 Ver modelagem online**](https://lucasn123.github.io/portfolio-pads/04-projeto-integrador-bisnode/02_modelagem.html) | Relatório de modelagem renderizado ([`02_modelagem.html`](02_modelagem.html)) |
+| [**📄 Ver modelagem online**](https://lucasn123.github.io/Portfolio/pos-graduacao-insper-pads/04-projeto-integrador-bisnode/02_modelagem.html) | Relatório de modelagem renderizado ([`02_modelagem.html`](02_modelagem.html)) |
 
 ## Dados
 
