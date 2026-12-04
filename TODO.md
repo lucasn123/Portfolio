@@ -10,9 +10,9 @@
 ## A fazer
 - [x] **Projeto 04:** trocar pela "Versão Corrigida" completa do Drive (5 modelos, comparação e conclusão), com notebook, HTMLs e apresentação
 - [x] **Projetos 02 e 04:** descrever a minha contribuição
-- [ ] **Projeto 04:** conferir os slides de `apresentacao.pdf` antes de publicar (não deu para abri-los aqui)
+- [x] **Projeto 04:** slides conferidos
 - [x] **Projeto 03:** relatório renderizado e RMSE no README
-- [ ] Opcional: ativar o GitHub Pages para os relatórios HTML abrirem direto no navegador
+- [x] Ativar o GitHub Pages e colocar os links dos relatórios nos READMEs
 - [ ] Opcional: incluir a avaliação de Big Data e Computação em Nuvem (PySpark/SQL) quando ela for concluída
-- [ ] Revisão final e tornar o repositório **público**
+- [x] Revisão final e repositório **público** (2026-12-04)
 - [ ] Fixar o repositório no perfil e colocar o link no currículo

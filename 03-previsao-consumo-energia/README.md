@@ -32,7 +32,7 @@ Prever o consumo de energia (kWh) de imóveis a partir das características do i
 
 | Arquivo | Conteúdo |
 |---|---|
-| [`relatorio.html`](relatorio.html) | Relatório renderizado, com gráficos e tabelas (baixe e abra no navegador) |
+| [**📄 Ver relatório online**](https://lucasn123.github.io/portfolio-pads/03-previsao-consumo-energia/relatorio.html) | Relatório renderizado, com gráficos e tabelas ([`relatorio.html`](relatorio.html)) |
 | [`previsao_consumo_energia.qmd`](previsao_consumo_energia.qmd) | Análise completa em Quarto/R |
 
 ## Dados

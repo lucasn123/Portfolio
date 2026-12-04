@@ -33,7 +33,7 @@ Trocar a rede densa por uma convolucional foi o maior ganho: o erro caiu de cerc
 | Arquivo | Conteúdo |
 |---|---|
 | [`relatorio.qmd`](relatorio.qmd) | Relatório completo em Quarto (código + análise) |
-| [`relatorio.html`](relatorio.html) | Relatório renderizado (baixe e abra no navegador) |
+| [**📄 Ver relatório online**](https://lucasn123.github.io/portfolio-pads/01-classificacao-digitos-mnist/relatorio.html) | Relatório renderizado ([`relatorio.html`](relatorio.html)) |
 | [`mnist_redes_neurais.ipynb`](mnist_redes_neurais.ipynb) | Notebook de treinamento (Google Colab, GPU T4) |
 | [`salvar_artefatos.py`](salvar_artefatos.py) | Salva modelos, históricos e probabilidades após o treino |
 | [`resultados/`](resultados/) | Métricas e históricos de treinamento de cada modelo |
