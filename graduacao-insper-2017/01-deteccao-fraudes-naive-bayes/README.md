@@ -1,8 +1,8 @@
 # Detecção de fraudes em transações financeiras com Naive Bayes
 
-**Disciplina:** Ciência dos Dados (Insper, 2017) · **Trabalho em grupo:** Luca Nascimento, Rodrigo Crespo e Parizotto · **Stack:** Python, pandas, scikit-learn
+**Disciplina:** Ciência dos Dados (Insper, 2017) · **Trabalho em grupo:** Luca Nascimento, Rodrigo Crespo e Vitor Parizotto · **Stack:** Python, pandas, scikit-learn
 
-**Minha contribuição:** montagem do *dataframe* e da amostra balanceada, divisão em treino e teste, e implementação e primeira execução do classificador Naive Bayes Gaussiano.
+**Minha contribuição** (segundo o histórico de *commits*): criação do *dataframe* com a amostra balanceada, divisão em treino e teste, e primeira versão do classificador Naive Bayes Gaussiano. Vitor Parizotto fez a matriz de confusão e o modelo Multinomial, e Rodrigo Crespo preparou a base e escreveu a conclusão.
 
 > Repositório original do grupo: [rodrigocrespo/Projeto-Final-de-CD](https://github.com/rodrigocrespo/Projeto-Final-de-CD)
 

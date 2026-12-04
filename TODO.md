@@ -20,6 +20,6 @@
 ## Graduação 2017 (adicionado em 2026-12-04)
 - [x] Copiar os projetos de fraudes (rodrigocrespo/Projeto-Final-de-CD) e de tweets (andreneustein/analise_de_sentimentos)
 - [x] Trocar os @ de pessoas físicas por `@usuario` nos tweets
-- [ ] Confirmar com o usuário a contribuição dele em cada projeto (escrita a partir do histórico de commits)
+- [x] Contribuições nos projetos 01 e 02 da graduação descritas a partir do histórico de commits (o usuário não lembra os detalhes)
 - [x] Incluir lucasn123/CD_2017_2_Luca_Nascimento (PNAD 2013 e APS 5 de terremotos)
 - [ ] Candidatos: lucasn123/inspermons-luca-e-luigi, betofr1/projeto-final-dessoft

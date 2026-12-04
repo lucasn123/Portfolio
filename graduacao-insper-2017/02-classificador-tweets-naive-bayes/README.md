@@ -2,7 +2,7 @@
 
 **Disciplina:** Ciência dos Dados (Insper, 2017) · **Trabalho em dupla:** Luca Nascimento e André Neustein · **Stack:** Python, pandas, Tweepy (API do Twitter)
 
-**Minha contribuição:** implementação do classificador Naive Bayes do zero, limpeza do texto, avaliação no conjunto de teste e conclusão. A coleta e a rotulagem dos tweets foram divididas na dupla. Fui o autor de 11 dos 14 *commits* do projeto.
+**Minha contribuição** (segundo o histórico de *commits*): fui o autor de 11 dos 14 *commits*, que incluem o notebook com o classificador Naive Bayes, a limpeza do texto, a avaliação no conjunto de teste e a conclusão. André Neustein montou as planilhas de dados.
 
 > Repositório original da dupla: [andreneustein/analise_de_sentimentos](https://github.com/andreneustein/analise_de_sentimentos)
 
