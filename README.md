@@ -17,6 +17,7 @@ Projetos desenvolvidos durante a pós-graduação em Ciência dos Dados no Inspe
 - [Segmentação de clientes de varejo](https://lucasn123.github.io/portfolio-pads/02-segmentacao-clientes/relatorio.html)
 - [Previsão de consumo de energia](https://lucasn123.github.io/portfolio-pads/03-previsao-consumo-energia/relatorio.html)
 - [Previsão de encerramento de empresas: tratamento](https://lucasn123.github.io/portfolio-pads/04-projeto-integrador-bisnode/01_tratamento_dados.html) · [modelagem](https://lucasn123.github.io/portfolio-pads/04-projeto-integrador-bisnode/02_modelagem.html)
+
 ## Competências demonstradas
 
 - **Modelagem:** regressão, classificação, regularização, métodos de árvore, redes neurais convolucionais, *ensembles*
