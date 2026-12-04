@@ -1,5 +1,10 @@
 ---
 title: "Atividade Prática 1"
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
 ---
 Nesta primeira seção iremos fazer o carregamento das bibliotecas a serem utilizadas neste projeto
 ```{r}

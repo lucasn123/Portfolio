@@ -11,7 +11,7 @@
 - [x] **Projeto 04:** trocar pela "Versão Corrigida" completa do Drive (5 modelos, comparação e conclusão), com notebook, HTMLs e apresentação
 - [x] **Projetos 02 e 04:** descrever a minha contribuição
 - [ ] **Projeto 04:** conferir os slides de `apresentacao.pdf` antes de publicar (não deu para abri-los aqui)
-- [ ] **Projeto 03:** renderizar o `.qmd` e incluir no README o RMSE do melhor modelo. Original: `C:\Users\lucas\insper\PADS\aprendizagem estatística de máquina 2\atividade prática 1`
+- [x] **Projeto 03:** relatório renderizado e RMSE no README
 - [ ] Opcional: ativar o GitHub Pages para os relatórios HTML abrirem direto no navegador
 - [ ] Opcional: incluir a avaliação de Big Data e Computação em Nuvem (PySpark/SQL) quando ela for concluída
 - [ ] Revisão final e tornar o repositório **público**

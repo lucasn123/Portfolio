@@ -13,10 +13,26 @@ Prever o consumo de energia (kWh) de imóveis a partir das características do i
 - **Cinco modelos** com hiperparâmetros escolhidos por validação cruzada: regressão linear, Ridge, LASSO, árvore de decisão e floresta aleatória.
 - **Comparação do RMSE** no treino, na validação cruzada, na validação e no teste, para identificar *overfitting*. Inclui gráficos de observado × predito e de importância das variáveis.
 
+## Resultados (RMSE em kWh; menor é melhor)
+
+| Modelo | Treino | Validação cruzada | Validação | **Teste** | R² no teste |
+|---|---:|---:|---:|---:|---:|
+| **LASSO** | 39,7 | 40,4 | 36,6 | **39,0** | **0,788** |
+| Regressão linear | 39,7 | 40,4 | 36,5 | 39,2 | 0,786 |
+| Ridge | 40,3 | 41,0 | 37,6 | 39,4 | 0,785 |
+| Floresta aleatória | 20,1 | 50,4 | 47,3 | 45,3 | 0,731 |
+| Árvore de decisão | 44,5 | 62,0 | 58,9 | 59,5 | 0,536 |
+
+**Conclusões:**
+- **Os modelos lineares venceram.** LASSO, regressão linear e Ridge ficaram praticamente empatados, com RMSE de cerca de 39 kWh e R² de cerca de 0,79 no teste. A relação entre as características do imóvel e o consumo é bem capturada por um modelo linear, e o LASSO ainda tem a vantagem de selecionar variáveis.
+- **A floresta aleatória mostra *overfitting* claro.** O RMSE é 20 kWh no treino e mais de 45 kWh fora dele. Comparar o erro em todos os conjuntos, e não só no teste, deixou isso evidente.
+- Os erros na validação cruzada, na validação e no teste são parecidos para os modelos lineares, o que indica estimativas de desempenho estáveis.
+
 ## Arquivos
 
 | Arquivo | Conteúdo |
 |---|---|
+| [`relatorio.html`](relatorio.html) | Relatório renderizado, com gráficos e tabelas (baixe e abra no navegador) |
 | [`previsao_consumo_energia.qmd`](previsao_consumo_energia.qmd) | Análise completa em Quarto/R |
 
 ## Dados

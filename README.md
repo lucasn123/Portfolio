@@ -8,7 +8,7 @@ Projetos desenvolvidos durante a pós-graduação em Ciência dos Dados no Inspe
 |---|---|---|---|---|---|
 | 01 | [Classificação de dígitos manuscritos](01-classificacao-digitos-mnist/) | Classificação de imagens | MLP, CNN, BatchNorm, *data augmentation*, *ensemble* | Python, Keras | **99,67%** de acurácia no teste |
 | 02 | [Segmentação de clientes de varejo](02-segmentacao-clientes/) | Clusterização | K-means, PCA, silhueta | R, tidyverse | 5 segmentos com ações de marketing |
-| 03 | [Previsão de consumo de energia](03-previsao-consumo-energia/) | Regressão | Linear, Ridge, LASSO, árvore, *random forest* | R, tidymodels | Comparação de modelos por RMSE |
+| 03 | [Previsão de consumo de energia](03-previsao-consumo-energia/) | Regressão | Linear, Ridge, LASSO, árvore, *random forest* | R, tidymodels | LASSO com R² de **0,79** no teste (RMSE de 39 kWh) |
 | 04 | [Previsão de encerramento de empresas](04-projeto-integrador-bisnode/) | Classificação binária desbalanceada | Random Forest, XGBoost, Elastic-Net, logística, kNN | Python, R | Random Forest com **82% de sensibilidade** (AUC 0,856) |
 
 ## Competências demonstradas
